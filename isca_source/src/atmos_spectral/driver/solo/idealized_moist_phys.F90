@@ -678,11 +678,17 @@ elseif(gp_surface) then
 
 endif
 
-if(turb) then
-! need to call vert_diff_init even if using gcm_vert_diff (rather than
-! gcm_vert_diff_down) because the variable sphum is not initialized
-! otherwise in the vert_diff module
-   call vert_diff_init (Tri_surf, ie-is+1, je-js+1, num_levels, .true., do_virtual) ! do_conserve_energy is hard-coded in.
+if (turb) then
+   ! need to call vert_diff_init even if using gcm_vert_diff (rather than
+   ! gcm_vert_diff_down) because the variable sphum is not initialized
+   ! otherwise in the vert_diff module
+#ifdef COLUMN_MODEL
+   ! JD 04/12/2026: Column winds are fixed: no momentum loss to return as heat.
+   call vert_diff_init(Tri_surf, ie-is+1, je-js+1, num_levels, .false., do_virtual)
+#else
+   ! do_conserve_energy is hard-coded in.
+   call vert_diff_init(Tri_surf, ie-is+1, je-js+1, num_levels, .true., do_virtual)
+#endif
 end if
 
 call lscale_cond_init()
