@@ -1,5 +1,6 @@
 import xarray as xr
 from scipy import integrate
+import numpy as np
 
 from .xarray import wrap_with_apply_ufunc
 
@@ -8,7 +9,7 @@ try:
 except ModuleNotFoundError:
     from xarray.computation.weighted import DataArrayWeighted  # Version issue as to where DataArrayWeighted is
 import numpy as np
-from typing import Optional, Union, List, Callable, Tuple
+from typing import Optional, Union, List, Callable, Tuple, Literal
 import psutil
 import os
 import numbers
@@ -20,7 +21,7 @@ from .constants import g
 
 
 def area_weighting(var: xr.DataArray) -> DataArrayWeighted:
-    """
+    r"""
     Apply area weighting to the variable `var` using the `cosine` of latitude: $\cos (\phi)$.
 
     Args:
@@ -35,8 +36,76 @@ def area_weighting(var: xr.DataArray) -> DataArrayWeighted:
     return var.weighted(weights)
 
 
-def mass_weighted_vertical_integral_numpy(var: np.ndarray, pressure: np.ndarray, norm: bool = True) -> np.ndarray:
+def latitude_area_weights(
+    lat: xr.DataArray,
+    lat_edges: xr.DataArray | np.ndarray,
+    *,
+    units: Literal["degrees", "radians"] = "degrees",
+) -> xr.DataArray:
+    """Compute exact spherical area weights for latitude bands.
+
+    Each weight is the absolute difference between the sines of the
+    band's two latitude edges. The weights are proportional to cell
+    area when longitude widths are uniform. They are not normalised;
+    xarray's weighted mean handles normalisation.
+
+    This is more correct than `area_weighting`, which uses the cosine 
+    of the latitude cell centre as an approximation of the area.
+
+    Args:
+        lat: One-dimensional cell-centre latitudes, used to label the
+            returned weights.
+        lat_edges: One-dimensional latitude edges in the same order as
+            ``lat``, with one more entry than ``lat``. In Isca output,
+            this is ``ds.latb``. Edges may run south to north or north
+            to south.
+        units: Angular units of both inputs, either ``"degrees"`` or
+            ``"radians"``.
+
+    Returns:
+        Dimensionless weights with the same dimension and latitude
+        labels as ``lat``, named ``latitude_area_weight``.
+
+    Raises:
+        ValueError: If the units are unsupported, the inputs have
+            incompatible shapes, the edges are invalid, or a cell
+            centre lies outside its corresponding band.
     """
+    centres = np.asarray(lat, dtype=float)
+    edges = np.asarray(lat_edges, dtype=float)
+
+    if centres.ndim != 1 or centres.size == 0:
+        raise ValueError("lat must be a non-empty 1-D DataArray.")
+    if edges.shape != (centres.size + 1,):
+        raise ValueError("lat_edges must be 1-D with len(lat) + 1 entries.")
+    if units == "degrees":
+        centres = np.deg2rad(centres)
+        edges = np.deg2rad(edges)
+    elif units != "radians":
+        raise ValueError("units must be 'degrees' or 'radians'.")
+
+    if not np.all(np.isfinite(edges)) or np.any(np.abs(edges) > np.pi / 2):
+        raise ValueError("Latitude edges must be finite and within ±90°.")
+    widths = np.diff(edges)
+    if not (np.all(widths > 0) or np.all(widths < 0)):
+        raise ValueError("Latitude edges must be strictly monotonic.")
+
+    lower = np.minimum(edges[:-1], edges[1:])
+    upper = np.maximum(edges[:-1], edges[1:])
+    if not np.all((lower <= centres) & (centres <= upper)):
+        raise ValueError("Each latitude must lie within its corresponding band.")
+
+    dim = lat.dims[0]
+    return xr.DataArray(
+        np.abs(np.diff(np.sin(edges))),
+        dims=(dim,),
+        coords={dim: lat.values},
+        name="latitude_area_weight",
+    )
+
+
+def mass_weighted_vertical_integral_numpy(var: np.ndarray, pressure: np.ndarray, norm: bool = True) -> np.ndarray:
+    r"""
     Performs the mass-weighted vertical integral $\int \chi dp/g$ of a given variable $\chi$
 
     E.g. Neelin and Held 1987 equation 2.5.
@@ -62,7 +131,7 @@ def mass_weighted_vertical_integral_numpy(var: np.ndarray, pressure: np.ndarray,
 def mass_weighted_vertical_integral(var: xr.DataArray, pressure: xr.DataArray,
                                     lev_dim: str = 'lev', norm: bool = True,
                                     simpson_method: bool = False) -> xr.DataArray:
-    """
+    r"""
     Performs the mass-weighted vertical integral $\int \chi dp/g$ of a given variable $\chi$
 
     E.g. Neelin and Held 1987 equation 2.5.
