@@ -20,8 +20,6 @@
 "two_stream", "lwdn_sfc", "lwdn_sfc", "atmos_daily", "all", .true., "none", 2,
 "two_stream", "lwup_sfc", "lwup_sfc", "atmos_daily", "all", .true., "none", 2,
 "two_stream", "flux_rad", "flux_rad", "atmos_daily", "all", .true., "none", 2,
-"two_stream", "flux_lw", "flux_lw", "atmos_daily", "all", .true., "none", 2,
-"two_stream", "flux_sw", "flux_sw", "atmos_daily", "all", .true., "none", 2,
 "mixed_layer", "flux_t", "flux_t", "atmos_daily", "all", .true., "none", 2,
 "mixed_layer", "flux_lhe", "flux_lhe", "atmos_daily", "all", .true., "none", 2,
 "mixed_layer", "t_surf", "t_surf", "atmos_daily", "all", .true., "none", 2,
