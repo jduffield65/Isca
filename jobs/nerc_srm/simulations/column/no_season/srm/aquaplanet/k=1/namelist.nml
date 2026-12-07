@@ -5,8 +5,8 @@
 
 ! This section gives info to give to Slurm when running experiment
 &experiment_details
-   name = 'nerc_srm/simulations/column/no_season/srm/'  ! Name of experiment e.g. data saved to folder $GFDL_DATA/name.
-   input_dir = '/rds/general/user/jduffiel/home/Isca/jobs/nerc_srm/simulations/column/no_season/srm/'
+   name = 'nerc_srm/simulations/column/no_season/srm/aquaplanet/k=1'  ! Name of experiment e.g. data saved to folder $GFDL_DATA/name.
+   input_dir = '/rds/general/user/jduffiel/home/Isca/jobs/nerc_srm/simulations/column/no_season/srm/aquaplanet/k=1'
    n_months_total = 2         ! Total duration of simulation in months. Usual is 180, but made 2 outputs of 10 years
    n_months_job = 2           ! Approximate duration of each job of the simulation in months.
                                 ! If n_months_total=12 and n_months_job=6, would have 2 jobs, each of length 6 months.
@@ -115,8 +115,7 @@
     rad_scheme = 'frierson'
     do_seasonal = .false.            ! SEASONS
     atm_abs = 0.0                    ! default is 0.0
-    odp = 1.5                          ! FRIERSON kappa optical depth parameter
-    solar_constant = 1196.0            ! Default is 1360 so this is a 10% reduction.
+    odp = 1                          ! FRIERSON kappa optical depth parameter
 /
 
 &diag_manager_nml
