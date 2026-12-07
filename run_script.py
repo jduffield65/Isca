@@ -29,12 +29,13 @@ jobs_dir = os.path.join(os.environ['HOME'], 'Isca', 'jobs')  # all jobs saved he
 # exp_dir = os.path.join(jobs_dir, 'thesis_season/depth=5/k=1_const_drag_evap=0_1/')
 # exp_dir = os.path.join(jobs_dir, 'thesis_season/depth=5/k=1_const_drag_evap=0_1/')
 # exp_dir = os.path.join(jobs_dir, 'nerc_srm/simulations/meridional_band/base/')
-exp_dir = os.path.join(jobs_dir, 'nerc_srm/simulations/column/no_season/srm/aquaplanet/k=1_5')
 
+for kappa in ['2']:
+    exp_dir = os.path.join(jobs_dir, f'nerc_srm/simulations/column/no_season/srm/aquaplanet/k={kappa}')
 
-namelist_file = os.path.join(exp_dir, 'namelist.nml')
-diag_table_file = os.path.join(exp_dir, 'diag_table')
-run_experiment(namelist_file, diag_table_file, slurm=True, scheduler='pbs')
+    namelist_file = os.path.join(exp_dir, 'namelist.nml')
+    diag_table_file = os.path.join(exp_dir, 'diag_table')
+    run_experiment(namelist_file, diag_table_file, slurm=True, scheduler='pbs')
 # diag_table_file = os.path.join(exp_dir, 'diag_table_6_hours')
 # run_experiment(namelist_file, diag_table_file, slurm=True)
 
