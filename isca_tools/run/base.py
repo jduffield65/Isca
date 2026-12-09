@@ -231,6 +231,7 @@ def run_job(namelist_file: str, diag_table_file: str, month_start: int, month_du
             - `max_walltime`: *string*. Maximum time that job can run on *Slurm*. E.g. 1 hour would be '01:00:00'.
             - `delete_restart_files`: *bool*. If `True`, only the restart file for the final month will be kept.
                 Otherwise, a restart file will be generated for every month.
+            - `restart_file`: *string*. Optional path to a restart file to use for the first month of the simulation.
         diag_table_file: File path to the diagnostic table file for the experiment.
             This specifies the outputs of the experiment.
         month_start: Index of month at which this job starts the simulation (starting with 1).
@@ -272,12 +273,26 @@ def run_job(namelist_file: str, diag_table_file: str, month_start: int, month_du
 
     exp.set_resolution(exp_details['resolution'])  # set resolution
     if month_start == 1:
-        # If first month, then there is no restart file to use
-        use_restart = False
+        if 'restart_file' in exp_details:
+            # If first month, and a restart file is supplied, use it.
+            restart_path = Path(exp_details['restart_file']).expanduser()
+            if not restart_path.is_absolute():
+                restart_path = Path(namelist_file).resolve().parent / restart_path
+            if not restart_path.is_file():
+                raise FileNotFoundError(f"Restart archive not found: {restart_path}")
+            use_restart = str(restart_path.resolve())
+        else:
+            # If first month, and no restart supplied then there is no restart file to use
+            use_restart = False
     else:
         use_restart = True
-    exp.run(month_start, use_restart=use_restart, num_cores=exp_details['n_cores'],
-            overwrite_data=exp_details['overwrite_data'])
+    if isinstance(use_restart, str):
+        # For case where provide restart file and simulation has not started yet.
+        exp.run(month_start, use_restart=True, restart_file=use_restart, num_cores=exp_details['n_cores'],
+                    overwrite_data=exp_details['overwrite_data'])
+    else:
+        exp.run(month_start, use_restart=use_restart, num_cores=exp_details['n_cores'],
+                overwrite_data=exp_details['overwrite_data'])
     for i in range(month_start + 1, month_start + month_duration):
         # For all months but first, use latest restart file to set up simulation.
         exp.run(i, num_cores=exp_details['n_cores'], overwrite_data=exp_details['overwrite_data'])
