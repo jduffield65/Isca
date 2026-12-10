@@ -30,8 +30,8 @@ jobs_dir = os.path.join(os.environ['HOME'], 'Isca', 'jobs')  # all jobs saved he
 # exp_dir = os.path.join(jobs_dir, 'thesis_season/depth=5/k=1_const_drag_evap=0_1/')
 # exp_dir = os.path.join(jobs_dir, 'nerc_srm/simulations/meridional_band/base/')
 
-for kappa in ['50']:
-    exp_dir = os.path.join(jobs_dir, f'nerc_srm/simulations/column/no_season/vary_depth/odp_lw/depth={kappa}')
+for kappa in ['1', '50']:
+    exp_dir = os.path.join(jobs_dir, f'nerc_srm/simulations/column/no_season/vary_depth/solar/depth={kappa}')
 
     namelist_file = os.path.join(exp_dir, 'namelist.nml')
     diag_table_file = os.path.join(exp_dir, 'diag_table')
